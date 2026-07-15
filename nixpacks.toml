@@ -1,0 +1,29 @@
+# Nixpacks config (alternative to Dockerfile, used when builder is NIXPACKS)
+[phases.setup]
+nixPkgs = ['php82', 'php82Extensions.pdo_pgsql', 'php82Extensions.pgsql', 'php82Extensions.mbstring', 'php82Extensions.zip', 'php82Extensions.gd', 'php82Extensions.bcmath', 'php82Extensions.intl', 'php82Extensions.opcache', 'nodejs_20', 'npm-9_x']
+
+[phases.install]
+cmds = [
+  'composer install --no-interaction --prefer-dist --optimize-autoloader --no-dev',
+  'npm ci || npm install'
+]
+
+[phases.build]
+cmds = [
+  'npm run build',
+  'php artisan config:cache',
+  'php artisan route:cache',
+  'php artisan view:cache'
+]
+
+[start]
+cmd = 'php artisan migrate --force && php artisan config:cache && php artisan route:cache && php artisan view:cache && (php artisan serve --host=0.0.0.0 --port=$PORT &)'
+
+[variables]
+APP_ENV = "production"
+APP_DEBUG = "false"
+LOG_CHANNEL = "stderr"
+DB_CONNECTION = "pgsql"
+SESSION_DRIVER = "database"
+CACHE_STORE = "database"
+QUEUE_CONNECTION = "database"

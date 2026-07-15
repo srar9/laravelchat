@@ -1,0 +1,71 @@
+# ============================================================
+# docker-compose.yml — Laravel Chat conectado a PostgreSQL de Railway
+# ============================================================
+# Levanta la aplicación completa (PHP-FPM + Nginx) y la conecta
+# a tu instancia de PostgreSQL en Railway.
+#
+# Uso:
+#   docker compose up --build
+#   docker compose up -d --build      (en background)
+#
+# Una vez levantado, abre:  http://localhost:8080
+# Para ver logs:            docker compose logs -f
+# Para parar:               docker compose down
+# Para resetear DB:         docker compose run --rm app php artisan migrate:fresh --seed
+# ============================================================
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: laravel-chat-app
+    ports:
+      - "8080:8080"
+    environment:
+      # ────────────────────────────────────────────────────────────
+      # Laravel app config
+      # ────────────────────────────────────────────────────────────
+      APP_NAME: "LaravelChat"
+      APP_ENV: "local"                # cambia a "production" cuando deployes
+      APP_DEBUG: "true"               # cámbialo a "false" en producción
+      APP_URL: "http://localhost:8080"
+      APP_KEY: "base64:uBpNtG+T9XzVy0Ncmq2PbAKgfwgpNVlkf31xupph4iI="
+
+      # ────────────────────────────────────────────────────────────
+      # PostgreSQL (Railway external connection)
+      # ────────────────────────────────────────────────────────────
+      # Opción 1: solo DATABASE_URL (recomendada — AppServiceProvider la parsea)
+      DATABASE_URL: "postgresql://postgres:AZMdXDZBRHaGDasVQGOwXLPKICDvupDB@tokaido.proxy.rlwy.net:33896/railway"
+
+      # Opción 2: vars individuales (también soportadas)
+      DB_CONNECTION: "pgsql"
+      DB_HOST: "tokaido.proxy.rlwy.net"
+      DB_PORT: "33896"
+      DB_DATABASE: "railway"
+      DB_USERNAME: "postgres"
+      DB_PASSWORD: "AZMdXDZBRHaGdasVQGOwXLPKICDvupDB"
+
+      # ────────────────────────────────────────────────────────────
+      # Sesiones, cache, colas (todos en PostgreSQL)
+      # ────────────────────────────────────────────────────────────
+      SESSION_DRIVER: "database"
+      CACHE_STORE: "database"
+      QUEUE_CONNECTION: "database"
+
+      # ────────────────────────────────────────────────────────────
+      # Setear en "true" SOLO la primera vez para sembrar datos demo
+      # ────────────────────────────────────────────────────────────
+      RUN_SEEDER: "false"
+
+      # Logs a stdout/stderr (Docker los captura)
+      LOG_CHANNEL: "stderr"
+      LOG_STACK: "stderr"
+      LOG_LEVEL: "debug"
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/up"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
